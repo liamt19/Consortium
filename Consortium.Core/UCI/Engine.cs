@@ -11,13 +11,15 @@ public class Engine
     public Dictionary<string, string> RemappedCmds { get; private set; }
     public Process Proc { get; private set; }
 
-    private readonly Channel<(string Eng, UciOutput Line)> _dataChannel;
+    private readonly Channel<(string Eng, uint Generation, UciOutput Line)> _dataChannel;
     private TaskCompletionSource<string>? _expectTcs;
     private Predicate<string>? _expectPredicate;
 
+    private volatile uint _generation = GenerationNone;
+
     public bool HasTerminated => Proc != null && Proc.HasExited;
 
-    public Engine(EngineRunOptions runOpts, Channel<(string Eng, UciOutput Line)> dataChannel)
+    public Engine(EngineRunOptions runOpts, Channel<(string Eng, uint Generation, UciOutput Line)> dataChannel)
     {
         Name = runOpts.Name;
         FilePath = runOpts.Path;
@@ -85,7 +87,7 @@ public class Engine
         if (e.Data == null) return;
 
         var uc = new UciOutput(e.Data);
-        _dataChannel.Writer.TryWrite((Name, uc));
+        _dataChannel.Writer.TryWrite((Name, _generation, uc));
         if (_expectPredicate?.Invoke(e.Data) == true)
         {
             if (_expectTcs?.TrySetResult(e.Data) == false)
@@ -93,7 +95,7 @@ public class Engine
         }
     }
 
-    public void SendCommand(string command, bool printSend = true)
+    public void SendCommand(string command, uint generation = 0, bool printSend = true)
     {
         Debug.Assert(Proc != null, "what");
 
@@ -103,12 +105,18 @@ public class Engine
         if (printSend)
             Log($"{FormatEngineName(Name)} << {command}");
 
+
+        if (command.StartsWithIgnoreCase("go "))
+            _generation = generation;
+
         try
         {
             Proc.StandardInput.WriteLine(command);
             Proc.StandardInput.Flush();
-        } catch { }
+        }
+        catch { }
     }
+
 
     public async Task<string> SendAndWait(string command, int timeoutMs = 250)
     {

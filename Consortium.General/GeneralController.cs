@@ -96,7 +96,7 @@ public class GeneralController : Controller
     private async Task IOHandlerTaskProc(CancellationToken token)
     {
         var channelStream = _dataChannel.Reader.ReadAllAsync(token);
-        await foreach (var (engine, uc) in channelStream)
+        await foreach (var (engine, _, uc) in channelStream)
         {
             // Immediate output
             if (_outputMode == OutputMode.Immediate)
@@ -116,9 +116,8 @@ public class GeneralController : Controller
             int engIdx = _engineToIndex[engine];
             LogVerbose($"{FormatEngineName(engine)} >> {uc.ToString(true)} --> {engIdx,-3} = {_depthReached[d].Stringify(),-20}");
 
-            if (!_depthReached[d][engIdx])
+            if (_depthReached[d].Arrive(engIdx))
             {
-                _depthReached[d][engIdx] = true;
                 _depthBuckets[d].Add((engine, uc));
 
                 // Barrier reached?

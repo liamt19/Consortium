@@ -14,11 +14,18 @@ namespace Consortium.Democracy;
 
 public class DemocracyController : Controller
 {
+    private const int BESTMOVES_SKIPPABLE = 1;
+    private int BestMovesNeeded => Math.Max(1, _engineCount - BESTMOVES_SKIPPABLE);
+
     private readonly Stopwatch _goTimer = Stopwatch.StartNew();
 
     private const DemocracySelectionStrategy _selectionStrategy = DemocracySelectionStrategy.PreferPrevious;
     private HashSet<string> _previouslySelectedKeys = [];
     private readonly IOBarrier _ioBarrier;
+
+    private volatile Dictionary<string, string> _bestmoves = [];
+    private volatile uint _currentGeneration = GenerationNone;
+    private readonly ConcurrentDictionary<uint, GenerationState> _generationStates = [];
 
     private Engine? Leader => _engines.FirstOrDefault();
 
@@ -65,8 +72,20 @@ public class DemocracyController : Controller
 
     protected override void DoSendCommand(string command, bool printSend = true)
     {
-        if (command.StartsWithIgnoreCase("go"))
-            _goTimer.Restart();
+        if (command.StartsWithIgnoreCase("go "))
+        {
+            DoSendGo(command);
+            return;
+        }
+
+        if (command.StartsWithIgnoreCase("ucinewgame"))
+        {
+            //_generationStates.Clear();
+            for (uint i = 1; i < _currentGeneration; i++)
+                _generationStates[i] = GenerationState.Active;
+
+            _currentGeneration = GenerationNone;
+        }
 
         if (command == "isready")
         {
@@ -79,13 +98,15 @@ public class DemocracyController : Controller
         Parallel.ForEach(_engines, eng =>
         {
             LogVerbose($"info string {eng} ---> sending {command}");
-            eng.SendCommand(command, false);
-            LogVerbose($"info string {eng} ------> sent {command}");
+            eng.SendCommand(command, printSend: false);
         });
     }
 
     protected override void StartTasks(string? command = null)
     {
+        if (_ioHandlerTask != null && !_ioHandlerTask.IsCompleted)
+            return;
+
         _ioHandlerTokenSource.Dispose();
         _ioHandlerTokenSource = new();
 
@@ -96,49 +117,49 @@ public class DemocracyController : Controller
     private async Task IOHandlerTaskProc(CancellationToken token)
     {
         if (Leader is null) return;
-
         var leaderName = Leader!.Name;
-        Dictionary<string, string> bestmoves = [];
+
+        _generationStates[GenerationNone] = GenerationState.Active;
 
         var channelStream = _dataChannel.Reader.ReadAllAsync(token);
-        await foreach (var (engine, uc) in channelStream)
+        await foreach (var (engine, gen, uc) in channelStream)
         {
-            bool wasExpected = IOBarrier.IsBarrierable(uc.Line) && _ioBarrier.Arrive(engine, uc.Line);
+            LogVerbose($"info string g{_currentGeneration} msg={gen}={_generationStates[gen]} from {engine} ignore {(gen != _currentGeneration || _generationStates[gen] == GenerationState.Completed)} -> {uc.Line}");
+            bool wasExpected = _ioBarrier.Arrive(engine, uc.Line);
+
+            // discard output that's old or uneeded
+            if (gen != _currentGeneration || _generationStates[gen] == GenerationState.Completed)
+                continue;
 
             int d = uc.Depth;
             if (uc.ShouldIncDepth && d <= MaxDepth)
             {
                 int engIdx = _engineToIndex[engine];
                 _depthBuckets[d].Add((string.Empty, uc));
-                LogVerbose($"info string {engine} --> {uc.Line} --> {engIdx,-3} = {_depthReached[d].Stringify(),-20}");
-                if (!_depthReached[d][engIdx])
-                {
-                    _depthReached[d][engIdx] = true;
 
-                    // Barrier reached?
-                    if (_depthReached[d].HasAllSet())
-                    {
-                        Log(GetOutputForDepth(d));
-                    }
+                // First arrival for this engine at this depth, and every other one has also made it here?
+                if (_depthReached[d].Arrive(engIdx) && _depthReached[d].HasAllSet())
+                {
+                    Log(GetOutputForDepth(d));
                 }
             }
 
             if (uc.IsBestmove)
             {
-#if TEMP
-                LogVerbose($"info string {engine} ---> bm {uc.Bestmove}");
-#endif
-                bestmoves[engine] = uc.Bestmove;
-                if (bestmoves.Count == _engineCount)
-                {
-                    Log($"bestmove {GetBestmoveToSend(bestmoves)}");
-                }
+                _bestmoves[engine] = uc.Bestmove;
 
-                continue;
+#if TEMP
+                LogVerbose($"info string {engine} bm {uc.Bestmove} is {_bestmoves.Count} need {BestMovesNeeded}");
+#endif
+                // Once we've got enough bestmoves to make a decision about which to respond with
+                if (_bestmoves.Count >= BestMovesNeeded)
+                {
+                    UponAllBestmovesReceived();
+                }
             }
-            
+
             // Print all non-uci related stuff from the leader
-            if (!uc.IsInfo && !wasExpected && engine == leaderName)
+            if (!uc.IsInfo && !uc.IsBestmove && !wasExpected && engine == leaderName)
             {
                 Log(uc.Line);
             }
@@ -152,6 +173,34 @@ public class DemocracyController : Controller
 
         }
     }
+
+
+    private void DoSendGo(string command)
+    {
+        _goTimer.Restart();
+
+        var newGen = Interlocked.Increment(ref _currentGeneration);
+        _generationStates[newGen] = GenerationState.Active;
+
+        _engines.ForEach(eng => eng.SendCommand(command, generation: newGen, printSend: false));
+    }
+
+    private void UponAllBestmovesReceived()
+    {
+        _generationStates[_currentGeneration] = GenerationState.Completed;
+
+        LogVerbose($"info string g{_currentGeneration} sending implicit stop");
+        _engines.ForEach(eng => eng.SendCommand("stop", generation: _currentGeneration, printSend: false));
+
+        if (!HasFinalOutputSafe(_bestmoves, out var finalOutput))
+            Log(finalOutput);
+
+        Log($"bestmove {GetBestmoveToSend(_bestmoves)}");
+
+        _bestmoves.Clear();
+    }
+
+
 
     private string GetOutputForDepth(int printedDepth)
     {
@@ -188,6 +237,28 @@ public class DemocracyController : Controller
         return sb.ToString();
     }
 
+    private bool HasFinalOutputSafe(Dictionary<string, string> bestmoves, out string toSend)
+    {
+        int depthToUse = _depthBuckets.LastIndexOf(b => b.Count >= (_engineCount / 2));
+
+        try
+        {
+            toSend = GetOutputForDepth(depthToUse);
+            return false;
+        }
+        catch (Exception) { }
+
+        if (depthToUse <= DepthNone)
+        {
+            Log($"info string Printed depth is {depthToUse} :(");
+        }
+        
+        var time = (long)Math.Max(1.0, _goTimer.Elapsed.TotalMilliseconds);
+        var pvMove = bestmoves.First().Value;
+        toSend = $"info depth 1 seldepth 1 score 0 nodes {bestmoves.Count} time {time} nps 1 pv {pvMove}";
+        return false;
+    }
+
     private string GetBestmoveToSend(Dictionary<string, string> bestmoves)
     {
         var groups = bestmoves
@@ -208,8 +279,8 @@ public class DemocracyController : Controller
 
         if (tiedGroups.Count == 1)
         {
+            Log($"info string simple majority group is {tiedGroups[0].Keys.Stringify()}");
             _previouslySelectedKeys = tiedGroups[0].Keys;
-            Log($"info string simple majority group is {_previouslySelectedKeys.Stringify()}");
             return tiedGroups[0].Value;
         }
 
@@ -218,6 +289,7 @@ public class DemocracyController : Controller
             var leaderSet = tiedGroups.FirstOrDefault(g => g.Keys.Contains(Leader.Name));
             if (leaderSet != null)
             {
+                Log($"info string preferring leader group is {leaderSet.Keys.Stringify()}");
                 _previouslySelectedKeys = leaderSet.Keys;
                 return leaderSet.Value;
             }
@@ -225,7 +297,11 @@ public class DemocracyController : Controller
 
         if (_selectionStrategy == DemocracySelectionStrategy.PreferPrevious)
         {
-            var newSet = tiedGroups.OrderByDescending(g => g.Keys.Intersect(_previouslySelectedKeys).Count()).First();
+            // Group with the most engines used previously
+            var newSet = tiedGroups
+                .OrderByDescending(g => g.Keys.Intersect(_previouslySelectedKeys).Count())
+                .First();
+
             Log($"info string prev group was {_previouslySelectedKeys.Stringify()}, now {newSet.Keys.Stringify()}");
             _previouslySelectedKeys = newSet.Keys;
             return newSet.Value;

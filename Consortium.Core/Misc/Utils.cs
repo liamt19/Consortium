@@ -3,6 +3,7 @@ using Consortium.Core.Misc;
 using Consortium.Core.UCI;
 using Newtonsoft.Json;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -12,7 +13,9 @@ namespace Consortium.Core.Misc;
 
 public static class Utils
 {
-    public const bool PrintWithTimestamps = false;
+    public const int DepthNone = 0;
+    public const int GenerationNone = 0;
+    public const int MaxDepth = 256;
 
     private static readonly Regex SetoptionRegex = new(@"^setoption name (.+) value (.+)$", RegexOptions.Compiled);
     public static readonly Regex FenRegex = new(@"(?:[rnbqkpRNBQKP1-8]+\/){7}[rnbqkpRNBQKP1-8]+ [wb] (?:-|K?Q?k?q?) (?:-|[a-h][36]) \d* *\d*");
@@ -64,6 +67,38 @@ public static class Utils
     {
         if (!list.Contains(what))
             list.Add(what);
+    }
+
+    public static bool Arrive(this BitArray arr, int i)
+    {
+        if (arr[i]) return false;
+
+        arr[i] = true;
+        return true;
+    }
+
+    public static int LastIndexOf<T>(this IEnumerable<T> list, Predicate<T> match)
+    {
+        if (!list.TryGetNonEnumeratedCount(out int len))
+            len = list.Count();
+
+        var ien = list.Reverse().GetEnumerator();
+        for (int i = len - 1; i >= 0; i--)
+        {
+            if (!ien.MoveNext())
+                break;
+
+            if (match(ien.Current))
+                return i;
+        }
+
+        return -1;
+    }
+
+    public static void AddOrSet<K, V>(this ConcurrentDictionary<K, V> dict, K key, V value) where K : notnull
+    {
+        if (!dict.TryAdd(key, value))
+            dict[key] = value;
     }
 
     private static readonly long ProcStartTime = DateTimeOffset.Now.Ticks;

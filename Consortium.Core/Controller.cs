@@ -11,12 +11,10 @@ namespace Consortium.Core;
 public abstract class Controller
 {
 
-    protected const int MaxDepth = 256;
-
     protected readonly int _engineCount;
 
     protected readonly List<Engine> _engines;
-    protected readonly Channel<(string Eng, UciOutput Line)> _dataChannel;
+    protected readonly Channel<(string Eng, uint Generation, UciOutput Line)> _dataChannel;
 
     protected readonly List<string> _engineNames = [];
     protected readonly Dictionary<string, int> _engineToIndex = [];
@@ -34,7 +32,7 @@ public abstract class Controller
         _ioHandlerTokenSource = new();
 
         BoundedChannelOptions channelOpts = new(256) { SingleReader = true };
-        _dataChannel = Channel.CreateBounded<(string, UciOutput)>(channelOpts);
+        _dataChannel = Channel.CreateBounded<(string, uint, UciOutput)>(channelOpts);
 
         for (int i = 0; i < _engineCount; i++)
         {
@@ -121,7 +119,7 @@ public abstract class Controller
 
     protected virtual void DoSendCommand(string command, bool printSend = true)
     {
-        Parallel.ForEach(_engines, eng => eng.SendCommand(command, printSend));
+        Parallel.ForEach(_engines, eng => eng.SendCommand(command, printSend: printSend));
         Log();
     }
 

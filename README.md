@@ -35,6 +35,20 @@ Starts up multiple UCI engines, sends each of them the same commands and aggrega
 
 ---
 
+## Building:
+
+Running `make` generates 2 binaries, `Consortium.General` and `Consortium.Democracy`.
+
+The former is the more user-friendly version whose sample output is shown below.
+The latter is the UCI compliant version.
+
+It also copies `.\config\config.json` into the root folder, which both binaries will read from.
+
+> [!NOTE]
+> Requires at least .NET 8.0 or higher.
+
+---
+
 ## Example usage:
 ```
 position fen 8/1bbb4/1bkb4/1bbb4/4NNN1/4NKN1/4NNN1/8 w - - 0 1
