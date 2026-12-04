@@ -1,4 +1,4 @@
-﻿global using static Consortium.Core.Misc.Utils;
+global using static Consortium.Core.Misc.Utils;
 using Consortium.Core.Misc;
 using System.Text;
 

@@ -1,4 +1,4 @@
-﻿using Consortium.Core;
+using Consortium.Core;
 using Consortium.Core.Misc;
 using Consortium.Core.UCI;
 using System.Collections;

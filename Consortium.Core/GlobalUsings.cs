@@ -1,1 +1,1 @@
-﻿global using static Consortium.Core.Misc.Utils;
+global using static Consortium.Core.Misc.Utils;

@@ -1,4 +1,4 @@
-PUBLISH_DIR := .\obj\publish
+PUBLISH_DIR := ./obj/publish
 
 GENERAL_NAME   := Consortium.General
 DEMOCRACY_NAME := Consortium.Democracy
@@ -38,9 +38,9 @@ publish-apps:
 	dotnet publish $(DEMOCRACY_PROJ) $(BUILD_OPTS) -o $(PUBLISH_DIR)
 
 copy-binaries:
-	$(MOVE_CMD) "$(PUBLISH_DIR)\$(GENERAL_BINARY_NAME)" ".\$(GENERAL_BINARY_NAME)"
-	$(MOVE_CMD) "$(PUBLISH_DIR)\$(DEMOCRACY_BINARY_NAME)" ".\$(DEMOCRACY_BINARY_NAME)"
-	$(MOVE_CMD) "$(PUBLISH_DIR)\config.json" ".\config.json"
+	$(MOVE_CMD) "$(PUBLISH_DIR)/$(GENERAL_BINARY_NAME)" "./$(GENERAL_BINARY_NAME)"
+	$(MOVE_CMD) "$(PUBLISH_DIR)/$(DEMOCRACY_BINARY_NAME)" "./$(DEMOCRACY_BINARY_NAME)"
+	$(MOVE_CMD) "$(PUBLISH_DIR)/config.json" "./config.json"
 
 clean:
 	dotnet clean

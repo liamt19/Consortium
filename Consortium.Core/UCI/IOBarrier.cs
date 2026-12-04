@@ -1,4 +1,4 @@
-﻿
+
 using System.Collections.Immutable;
 
 namespace Consortium.Core.UCI;

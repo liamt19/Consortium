@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 
 namespace Consortium.Core.UCI;
 
@@ -15,6 +15,9 @@ public class EngineConfig
 
     [JsonProperty("print_raw_uci")]
     public bool PrintRawUCI { get; set; } = new();
+
+    [JsonProperty("democracy_bm_fraction")]
+    public double DemocracyBestmoveFraction { get; set; } = new();
 
     [JsonProperty("default_opts")]
     public List<string> DefaultOpts { get; set; } = new();

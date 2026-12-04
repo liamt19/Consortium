@@ -1,4 +1,4 @@
-﻿
+
 using Consortium.Core.UCI;
 using System.Diagnostics;
 

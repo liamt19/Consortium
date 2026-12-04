@@ -1,25 +1,17 @@
 {
 	"sync_by_depth": true,
+	"sync_depth_order_by_time": false,
 	"print_all_output": true,
 	"print_raw_uci": false,
+	"democracy_bm_fraction": 0.80,
 	"default_opts": [
 		"setoption name Hash value 128",
 		"setoption name Threads value 1"
 	],
 	"engines": [
 		{
-			"name": "horsie",
-			"path": "D:/engines/horsie-1.1.6-native.exe",
-			"opts": [
-
-			],
-			"remapped_cmds": [
-
-			]
-		},
-		{
-			"name": "viri19",
-			"path": "D:/engines/viridithas-19.0.0-dev-win-native.exe",
+			"name": "viri20",
+			"path": "./engines/viridithas-20-linux-x86-64-v4",
 			"opts": [
 
 			],
@@ -28,8 +20,8 @@
 			]
 		},
 		{
-			"name": "sp7040",
-			"path": "D:/engines/stormphrax-7.0.40-native.exe",
+			"name": "sp800",
+			"path": "./engines/stormphrax-8.0.0-avx512",
 			"opts": [
 
 			],
@@ -38,8 +30,8 @@
 			]
 		},
 		{
-			"name": "pnco181",
-			"path": "D:/engines/pawnocchio-1.8.1-windows-x86_64_znver4.exe",
+			"name": "pnco201",
+			"path": "./engines/pawnocchio-2.0.1-linux-x86_64_znver4",
 			"opts": [
 
 			],
@@ -49,7 +41,67 @@
 		},
 		{
 			"name": "sirius",
-			"path": "D:/engines/sirius-fcb974c-native.exe",
+			"path": "./engines/sirius-9.0-linux-x86-64-v4",
+			"opts": [
+
+			],
+			"remapped_cmds": [
+
+			]
+		},
+		{
+			"name": "caissa",
+			"path": "./engines/caissa-f5b4b27",
+			"opts": [
+
+			],
+			"remapped_cmds": [
+
+			]
+		},
+		{
+			"name": "plenty7",
+			"path": "./engines/PlentyChess-8.0.0-linux-avx512",
+			"opts": [
+
+			],
+			"remapped_cmds": [
+
+			]
+		},
+		{
+			"name": "reckless",
+			"path": "./engines/reckless-8d7d1dd",
+			"opts": [
+
+			],
+			"remapped_cmds": [
+
+			]
+		},
+		{
+			"name": "cwork",
+			"path": "./engines/clockwork-64deb99",
+			"opts": [
+
+			],
+			"remapped_cmds": [
+
+			]
+		},
+		{
+			"name": "seer",
+			"path": "./engines/seer-f575d80",
+			"opts": [
+
+			],
+			"remapped_cmds": [
+
+			]
+		},
+		{
+			"name": "horsie",
+			"path": "./engines/Horsie-64BC5D75",
 			"opts": [
 
 			],

@@ -1,4 +1,4 @@
-﻿using Consortium.Core.Misc;
+using Consortium.Core.Misc;
 using System.Text.RegularExpressions;
 
 namespace Consortium.Core.UCI;

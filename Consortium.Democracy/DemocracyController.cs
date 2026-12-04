@@ -1,4 +1,4 @@
-﻿#define TEMP
+#define TEMP
 
 using Consortium.Core;
 using Consortium.Core.Misc;
@@ -14,9 +14,6 @@ namespace Consortium.Democracy;
 
 public class DemocracyController : Controller
 {
-    private const int BESTMOVES_SKIPPABLE = 1;
-    private int BestMovesNeeded => Math.Max(1, _engineCount - BESTMOVES_SKIPPABLE);
-
     private readonly Stopwatch _goTimer = Stopwatch.StartNew();
 
     private const DemocracySelectionStrategy _selectionStrategy = DemocracySelectionStrategy.PreferPrevious;
@@ -27,10 +24,16 @@ public class DemocracyController : Controller
     private volatile uint _currentGeneration = GenerationNone;
     private readonly ConcurrentDictionary<uint, GenerationState> _generationStates = [];
 
+    private readonly int _bestMovesNeeded;
+
     private Engine? Leader => _engines.FirstOrDefault();
 
     public DemocracyController()
     {
+        double engFrac = Math.Clamp(EngineConfigs.DemocracyBestmoveFraction, 0.01, 1.00);
+        engFrac = Math.Floor(engFrac * _engineCount); // 0.99 means all except for one
+        _bestMovesNeeded = Math.Max((int)engFrac, 1);
+
         _ioBarrier = new IOBarrier(_engineCount);
     }
 
@@ -149,10 +152,10 @@ public class DemocracyController : Controller
                 _bestmoves[engine] = uc.Bestmove;
 
 #if TEMP
-                LogVerbose($"info string {engine} bm {uc.Bestmove} is {_bestmoves.Count} need {BestMovesNeeded}");
+                LogVerbose($"info string {engine} bm {uc.Bestmove} is {_bestmoves.Count} of {_bestMovesNeeded} needed");
 #endif
                 // Once we've got enough bestmoves to make a decision about which to respond with
-                if (_bestmoves.Count >= BestMovesNeeded)
+                if (_bestmoves.Count >= _bestMovesNeeded)
                 {
                     UponAllBestmovesReceived();
                 }
@@ -212,7 +215,6 @@ public class DemocracyController : Controller
         // Most agreed-upon PV
         var bestOutput = bestGrouping.First();
 
-        var engUsed = bestOutput.Hashfull;
         var agreed = bestGrouping.Count();
 
         ulong totalNodes = 0;
@@ -230,7 +232,7 @@ public class DemocracyController : Controller
           .Append(" nodes ").Append(totalNodes)
           .Append(" time ").Append(time)
           .Append(" nps ").Append(nps)
-          .Append(" hashfull ").Append(engUsed)
+          .Append(" hashfull ").Append(bestOutput.Hashfull)
           .Append(" tbhits ").Append(agreed)
           .Append(" pv ").Append(bestOutput.PV);
 
@@ -277,40 +279,41 @@ public class DemocracyController : Controller
         int majorityGroup = groups.Max(g => g.Count);
         var tiedGroups = groups.Where(g => g.Count == majorityGroup).ToList();
 
+        var groupToUse = groups[Random.Shared.Next(0, groups.Count)];
+
         if (tiedGroups.Count == 1)
         {
             Log($"info string simple majority group is {tiedGroups[0].Keys.Stringify()}");
-            _previouslySelectedKeys = tiedGroups[0].Keys;
-            return tiedGroups[0].Value;
         }
-
-        if (_selectionStrategy == DemocracySelectionStrategy.PreferLeader)
+        else if (_selectionStrategy == DemocracySelectionStrategy.PreferLeader)
         {
+            // If one of the tied groups has the leader in it, use that group.
+
             var leaderSet = tiedGroups.FirstOrDefault(g => g.Keys.Contains(Leader.Name));
             if (leaderSet != null)
             {
-                Log($"info string preferring leader group is {leaderSet.Keys.Stringify()}");
-                _previouslySelectedKeys = leaderSet.Keys;
-                return leaderSet.Value;
+                groupToUse = leaderSet;
+                Log($"info string preferring leader group is {groupToUse.Keys.Stringify()}");
             }
         }
-
-        if (_selectionStrategy == DemocracySelectionStrategy.PreferPrevious)
+        else if (_selectionStrategy == DemocracySelectionStrategy.PreferPrevious)
         {
-            // Group with the most engines used previously
+            // Use the group with the most engines that were in the winning group last time
+
             var newSet = tiedGroups
                 .OrderByDescending(g => g.Keys.Intersect(_previouslySelectedKeys).Count())
                 .First();
 
-            Log($"info string prev group was {_previouslySelectedKeys.Stringify()}, now {newSet.Keys.Stringify()}");
-            _previouslySelectedKeys = newSet.Keys;
-            return newSet.Value;
+            groupToUse = newSet;
+            Log($"info string prev group was {_previouslySelectedKeys.Stringify()}, now {groupToUse.Keys.Stringify()}");
+        }
+        else
+        {
+            Log($"info string random group is {groupToUse.Keys.Stringify()}");
         }
 
-        var randomGroup = groups[Random.Shared.Next(0, groups.Count)];
-
-        _previouslySelectedKeys = randomGroup.Keys;
-        return randomGroup.Value;
+        _previouslySelectedKeys = groupToUse.Keys;
+        return groupToUse.Value;
     }
 
 }

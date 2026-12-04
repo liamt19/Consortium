@@ -3,24 +3,15 @@
 	"sync_depth_order_by_time": false,
 	"print_all_output": true,
 	"print_raw_uci": false,
+	"democracy_bm_fraction": 0.80,
 	"default_opts": [
 		"setoption name Hash value 128",
 		"setoption name Threads value 1"
 	],
 	"engines": [
 		{
-			"name": "horsie",
-			"path": "D:/engines/horsie-1.1.6-native.exe",
-			"opts": [
-
-			],
-			"remapped_cmds": [
-
-			]
-		},
-		{
-			"name": "viri19",
-			"path": "D:/engines/viridithas-19.0.0-dev-win-native.exe",
+			"name": "viri20",
+			"path": "./engines/viridithas-20-linux-x86-64-v4",
 			"opts": [
 
 			],
@@ -29,8 +20,8 @@
 			]
 		},
 		{
-			"name": "sp7040",
-			"path": "D:/engines/stormphrax-7.0.40-native.exe",
+			"name": "sp800",
+			"path": "./engines/stormphrax-8.0.0-avx512",
 			"opts": [
 
 			],
@@ -39,8 +30,8 @@
 			]
 		},
 		{
-			"name": "pnco181",
-			"path": "D:/engines/pawnocchio-1.8.1-windows-x86_64_znver4.exe",
+			"name": "pnco201",
+			"path": "./engines/pawnocchio-2.0.1-linux-x86_64_znver4",
 			"opts": [
 
 			],
@@ -50,7 +41,7 @@
 		},
 		{
 			"name": "sirius",
-			"path": "D:/engines/sirius-fcb974c-native.exe",
+			"path": "./engines/sirius-9.0-linux-x86-64-v4",
 			"opts": [
 
 			],
@@ -59,18 +50,8 @@
 			]
 		},
 		{
-			"name": "caissa124",
-			"path": "D:/engines/caissa-1.24-x64-avx512.exe",
-			"opts": [
-
-			],
-			"remapped_cmds": [
-
-			]
-		},
-		{
-			"name": "heimdall",
-			"path": "D:/engines/heimdall-2c24d7a-native.exe",
+			"name": "caissa",
+			"path": "./engines/caissa-f5b4b27",
 			"opts": [
 
 			],
@@ -80,7 +61,7 @@
 		},
 		{
 			"name": "plenty7",
-			"path": "D:/engines/PlentyChess-7.0.0-windows-avx512vnni.exe",
+			"path": "./engines/PlentyChess-8.0.0-linux-avx512",
 			"opts": [
 
 			],
@@ -90,7 +71,7 @@
 		},
 		{
 			"name": "reckless",
-			"path": "D:/engines/reckless-windows-avx512.exe",
+			"path": "./engines/reckless-8d7d1dd",
 			"opts": [
 
 			],
@@ -100,7 +81,7 @@
 		},
 		{
 			"name": "cwork",
-			"path": "D:/engines/clockwork-1fad8b8-zen4.exe",
+			"path": "./engines/clockwork-64deb99",
 			"opts": [
 
 			],
@@ -110,7 +91,7 @@
 		},
 		{
 			"name": "seer",
-			"path": "D:/engines/seer-81fd319-native.exe",
+			"path": "./engines/seer-f575d80",
 			"opts": [
 
 			],
@@ -119,8 +100,8 @@
 			]
 		},
 		{
-			"name": "fish",
-			"path": "D:/engines/stockfish-eb5a65ae-avx2.exe",
+			"name": "horsie",
+			"path": "./engines/Horsie-64BC5D75",
 			"opts": [
 
 			],
