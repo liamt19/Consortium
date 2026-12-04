@@ -11,6 +11,10 @@ Starts up multiple UCI engines, sends each of them the same commands and aggrega
 * For "go" commands, wait for all engines to reach depth X before printing any output for that depth.
   - If false, print engine outputs as soon as they arrive.
 
+**"sync_depth_order_by_time"** (*sync_by_depth* only, you probably want this left to false)
+* If true, print outputs for depth X in ascending order of their "time" components.
+  - If false, info lines are based on the order of engines within the config.
+
 **"print_all_output"**
 * If false, skips printing some extraneous engine outputs, e.g. `option name ...`, `info ... upperbound ...`
 
@@ -28,6 +32,20 @@ Starts up multiple UCI engines, sends each of them the same commands and aggrega
 **"remapped_cmds"**
 * Remap some input command to a different command, using the format "original;remapped"
 * For example: "eval;raweval" means send that specific engine "raweval" when you type "eval"
+
+---
+
+## Building:
+
+Running `make` generates 2 binaries, `Consortium.General` and `Consortium.Democracy`.
+
+The former is the more user-friendly version whose sample output is shown below.
+The latter is the UCI compliant version.
+
+It also copies `.\config\config.json` into the root folder, which both binaries will read from.
+
+> [!NOTE]
+> Requires at least .NET 8.0 or higher.
 
 ---
 

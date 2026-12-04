@@ -1,4 +1,4 @@
-﻿################################################################################
+################################################################################
 # This .gitignore file was automatically created by Microsoft(R) Visual Studio.
 ################################################################################
 
@@ -6,3 +6,12 @@
 /bin
 /obj
 *.exe
+/Consortium.Core/bin
+/Consortium.Core/obj
+/Consortium.Democracy/bin
+/Consortium.Democracy/obj
+/Consortium.General/bin
+/Consortium.General/obj
+Consortium
+/engines
+config.json
